@@ -89,7 +89,12 @@ async function seoData(request:Request,env:Env,path:string) {
   // The first home page may warm several independent card buckets after an
   // outage. Allow that bounded request to finish without retrying D1 work.
   const timeoutMs=apiUrl.pathname==='/word/explore'&&apiUrl.searchParams.has('ids')?20000:10000;
-  const response=await env.API.fetch(new Request(apiUrl,{headers,signal:AbortSignal.timeout(timeoutMs)}));
+  let response:Response;
+  try {
+    response=await env.API.fetch(new Request(apiUrl,{headers,signal:AbortSignal.timeout(timeoutMs)}));
+  } catch {
+    throw Object.assign(new Error('Dictionary service unavailable'),{status:503});
+  }
   if(response.status===404) {await response.body?.cancel();throw new SeoNotFound();}
   if(!response.ok) {await response.body?.cancel();throw Object.assign(new Error('SEO data unavailable'),{status:response.status,retryAfter:response.headers.get('Retry-After')});}
   return boundedJson(response);
@@ -178,8 +183,7 @@ async function dynamic(request:Request,env:Env,ctx:ExecutionContext|undefined):P
     if([...url.searchParams.keys()].some(key=>key!=='after')||url.searchParams.getAll('after').length>1) return redirectPath(request,canonical+(after?'?after='+encodeURIComponent(after):''),false);
     try {return await cached(request,ctx,async request=>{
       const data=await seoData(request,env,'/seo/browse/'+browse[1]+(after?'?after='+encodeURIComponent(after):''));
-      const index=await seoData(request,env,'/seo/index');
-      return applicationPage(request,env,browsePage(data,index,after),{browse:data,countries:index.countries});
+      return applicationPage(request,env,browsePage(data,after),{browse:data});
     },env);} catch(error) {return error instanceof SeoNotFound?missingPage(request,env):pageUnavailable(request,error);}
   }
   if(dialect) {

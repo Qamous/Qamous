@@ -22,6 +22,14 @@ describe('home availability fallback',()=>{
     const error=Object.assign(new Error('Denied'),{status}),read=vi.fn(async()=>{throw error;});
     await expect(initialHome(read as HomeRead,'franco')).rejects.toBe(error);expect(read).toHaveBeenCalledTimes(1);
   });
+  it('serves a bounded page of real cards when the full feed outgrows the renderer',async()=>{
+    const row={definitionId:17,isArabic:0,definition:'Never mind'};
+    const read=vi.fn(async(path:string)=>{
+      if(path.startsWith('/definitions/feed'))throw Object.assign(new Error('Oversized response'),{code:'UPSTREAM_BODY_TOO_LARGE'});
+      expect(path).toBe(popularHomePath('franco'));return {results:[row]};
+    });
+    await expect(initialHome(read as HomeRead,'franco')).resolves.toEqual({definitionIds:[17],results:[row]});
+  });
   it('does not render invented, empty or invalid fallback content',async()=>{
     const read=vi.fn(async(path:string)=>{if(path.startsWith('/definitions/feed'))throw Object.assign(new Error('Unavailable'),{status:503});return {results:[{definitionId:0,isArabic:0},{definitionId:2,isArabic:1}]};});
     await expect(initialHome(read as HomeRead,'franco')).rejects.toThrow('fallback is unavailable');

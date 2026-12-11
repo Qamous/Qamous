@@ -38,7 +38,7 @@ describe('public SEO output',()=>{
     expect(sitemapStatic({countries:[{countryName:'A&B'}]})).toContain('A%26B');
   });
   it('exposes next pages and word links through ordinary anchors',()=>{
-    const page=browsePage({language:'en',words:[{canonicalId:2,canonicalArabic:'معلش',francoArabicWord:'ma3lish',sortWord:'ma3lish'}],next:2},{countries:[{countryName:'Egypt'}]},null);
+    const page=browsePage({language:'en',words:[{canonicalId:2,canonicalArabic:'معلش',francoArabicWord:'ma3lish',sortWord:'ma3lish'}],next:2},null);
     expect(page.canonicalPath).toBe('/browse/en');
     expect(page.next).toBe('/browse/en?after=2');
     expect(page.robots).toBe('index, follow');
