@@ -1,8 +1,9 @@
 export type HomeRead=<T=unknown>(path:string)=>Promise<T>;
 export const popularHomePath=(script:string)=>`/word/explore?script=${script}&scope=all&sort=popular&page=1&limit=12`;
 export function homeAvailabilityError(error:unknown):boolean {
-  const status=(error as {status?:number})?.status;
-  return status===429||typeof status==='number'&&status>=500&&status<=599;
+  const failure=error as {status?:number;code?:string}|null;
+  const status=failure?.status;
+  return failure?.code==='UPSTREAM_BODY_TOO_LARGE'||status===429||typeof status==='number'&&status>=500&&status<=599;
 }
 export async function popularHome<T>(read:HomeRead,script:string):Promise<{definitionIds:number[];results:T[]}> {
   const page=await read<{results:T[]}>(popularHomePath(script));

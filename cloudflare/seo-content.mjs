@@ -63,7 +63,7 @@ export function wordPage(data,requestedLanguage,id) {
   return {title,description,lang:language,canonicalPath,alternates,robots:preferred?'index, follow':'noindex, follow',schema};
 }
 
-export function browsePage(data,index,after) {
+export function browsePage(data,after) {
   const language=data.language;
   const words=Array.isArray(data.words)?data.words:[];
   const path='/browse/'+language+(after?'?after='+encodeURIComponent(after):'');

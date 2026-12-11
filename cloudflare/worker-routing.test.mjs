@@ -93,8 +93,10 @@ describe('shared rendering and public discovery routing',()=>{
     const shard=await worker.fetch(new Request('https://qamous.org/sitemap-words-250.xml'),bindings([{id:250001,en:1,ar:1}]).env);
     expect(await shard.text()).toContain('/word/250001/ar');
     const data={language:'en',words:[{canonicalId:2,wordId:2,canonicalArabic:'معلش',francoArabicWord:'ma3lish'}],next:2};
-    const response=await worker.fetch(new Request('https://qamous.org/browse/en'),bindings(data).env);
+    const {env,api}=bindings(data);
+    const response=await worker.fetch(new Request('https://qamous.org/browse/en'),env);
     expect(response.status).toBe(200);expect(renderApplication.mock.calls.at(-1)[2].browse).toEqual(data);
+    expect(api.mock.calls.map(([request])=>new URL(request.url).pathname)).toEqual(['/seo/browse/en']);
     expect(rewrites.some(item=>item[0]==='script'&&item[1]==='removed')).toBe(false);
   });
   it('normalizes browse query redirects and rejects invalid cursors before reading data',async()=>{
