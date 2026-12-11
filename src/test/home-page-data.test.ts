@@ -34,4 +34,12 @@ describe('home availability fallback',()=>{
     const read=vi.fn(async(path:string)=>{if(path.startsWith('/definitions/feed'))throw Object.assign(new Error('Unavailable'),{status:503});return {results:[{definitionId:0,isArabic:0},{definitionId:2,isArabic:1}]};});
     await expect(initialHome(read as HomeRead,'franco')).rejects.toThrow('fallback is unavailable');
   });
+  it('uses current popular cards if every entry in a nonempty prefix was withdrawn',async()=>{
+    const fallback={definitionId:99,isArabic:0};
+    const read=vi.fn(async(path:string)=>path.startsWith('/definitions/feed')?
+      {definitionIds:[1,2,3,4,5,6,7,8,9,10],hasMore:true}:path.includes('&ids=')?{results:[]}:{results:[fallback]});
+    await expect(initialHome(read as HomeRead,'franco')).resolves.toEqual({definitionIds:[99],results:[fallback]});
+    expect(read.mock.calls.map(([path])=>path)).toEqual(['/definitions/feed?script=franco&limit=10',
+      '/word/explore?script=franco&ids=1,2,3,4,5,6,7,8,9,10',popularHomePath('franco')]);
+  });
 });

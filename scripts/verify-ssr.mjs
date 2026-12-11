@@ -63,6 +63,18 @@ for(const path of ['/word/2','/word/2/ar','/word/2','/word/2/ar']) {
   assert.ok(queries.find(query=>query.queryKey[0]==='relatedWords'));
 }
 assert.equal(duplicateWordCalls,0);
+const prefix=Array.from({length:10},(_,index)=>101+index);
+const homeRequests=[];
+const boundedHome=await renderApplication(new Request('https://qamous.org/'),async path=>{
+  homeRequests.push(path);
+  if(path==='/definitions/feed?script=franco&limit=10')return {definitionIds:prefix,hasMore:true};
+  if(path==='/word/explore?script=franco&ids='+prefix.join(','))return {results:prefix.map(id=>({...rows[0],id,definitionId:id}))};
+  throw Error('Unexpected home read '+path);
+});
+assert.equal(homeRequests.length,2);
+assert.deepEqual(JSON.parse(boundedHome.state).queries.queries.find(query=>query.queryKey[0]==='homeFeedOrder').state.data,
+  {definitionIds:prefix,hasMore:true});
+assert.match(boundedHome.html,/Never mind/);
 for(const language of ['en','ar']) {
   const rendered=await renderApplication(new Request('https://qamous.org/',{headers:{Cookie:'language='+language}}),async path=>{
     if(path.includes('&ids='))throw Object.assign(new Error('Quota closed'),{status:503});

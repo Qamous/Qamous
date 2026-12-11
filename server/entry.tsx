@@ -12,7 +12,7 @@ import {mapWordDefinitions} from '../pages/WordPage';
 import * as variables from '../src/assets/Variables.module.scss';
 import '../src/index.scss';
 import '../src/assets/Styles.scss';
-import {initialHome} from '../src/utils/home-page-data';
+import {initialHome,savedHomeOrder} from '../src/utils/home-page-data';
 import {keywordSearchKey,keywordSearchPath,type KeywordSearchPage} from '../src/utils/keyword-search';
 
 declare const __CLIENT_MANIFEST__: Record<string,{file:string;css?:string[];imports?:string[]}>;
@@ -62,9 +62,9 @@ export async function renderApplication(request:Request, fetchData:FetchData, se
       const script=lang==='ar'?'ar':'franco';
       const orderKey=['homeFeedOrder',script,'definition-language-v2'];
       const order=await initialHome(fetchData,script);
-      set(orderKey,order.definitionIds);
+      set(orderKey,savedHomeOrder(order));
       const updatedAt=client.getQueryState(orderKey)!.dataUpdatedAt;
-      set(['homeContent',script,'definition-language-v2',updatedAt],{pages:[order.results],pageParams:[null]});
+      set(['homeContent',script,'definition-language-v2',updatedAt],{pages:[order.results],pageParams:[1]});
     } else if(seed.word) {
       const id=Number(path.split('/')[2]);
       // The public SEO payload includes every visible meaning and its provenance.
