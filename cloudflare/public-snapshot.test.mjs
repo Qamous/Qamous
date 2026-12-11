@@ -46,9 +46,15 @@ describe('zero-Durable-Object public recovery',()=>{
   it('hydrates arbitrary weighted feed IDs from public card buckets in the requested order and language',async()=>{
     const f=fixture(),feed=await(await f.call('/definitions/feed?script=franco')).json();
     expect([...feed.definitionIds].sort((a,b)=>a-b)).toEqual([1,101]);
+    const bounded=await(await f.call('/definitions/feed?script=franco&limit=1')).json();
+    expect(bounded.definitionIds).toHaveLength(1);expect(bounded.hasMore).toBe(true);
+    const full=await(await f.call('/definitions/feed?script=franco&limit=10')).json();
+    expect(full.definitionIds).toHaveLength(2);expect(full.hasMore).toBe(false);
+    for(const limit of ['0','51','1.5','1&limit=1'])expect((await f.call('/definitions/feed?script=franco&limit='+limit)).status).toBe(400);
     const page=await(await f.call('/word/explore?ids=101,2,1&script=franco')).json();
     expect(page.results.map(row=>row.definitionId)).toEqual([101,1]);expect(page.limit).toBe(3);
     expect(shuffledFeed([english,other],()=>0.5)).toEqual([1,101]);
+    expect(shuffledFeed([english,other],()=>0.5,1)).toEqual([1]);
     expect((await f.call('/word/explore?ids=1,1')).status).toBe(400);expect(f.api).not.toHaveBeenCalled();
   });
   it('supports search, cross-language fallback, dialect filters and pagination without database queries',async()=>{

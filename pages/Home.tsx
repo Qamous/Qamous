@@ -42,6 +42,7 @@ const Home: React.FC = () => {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    pageError,
   } = useHomeFeed<HomeContent>(lang);
   
   const [errorSnackbarOpen, setErrorSnackbarOpen] = useState(false);
@@ -72,10 +73,10 @@ const Home: React.FC = () => {
   });
   
   useEffect(() => {
-    if (isIntersecting && hasNextPage && !isFetchingNextPage) {
+    if (isIntersecting && hasNextPage && !isFetchingNextPage && !pageError) {
       fetchNextPage();
     }
-  }, [isIntersecting, fetchNextPage, hasNextPage, isFetchingNextPage, data?.pages.length]);
+  }, [isIntersecting, fetchNextPage, hasNextPage, isFetchingNextPage, pageError, data?.pages.length]);
   
   if (isLoading) {
     return (
@@ -218,7 +219,7 @@ const Home: React.FC = () => {
         )}
       </div>
       <div ref={useIntersectionObserverElement} className={`feed-loading${!hasNextPage ? '-hidden' : ''}`}>
-        <LoadingSpinner />
+        {pageError?<button type="button" onClick={()=>fetchNextPage()}>{t('explore.retry')}</button>:<LoadingSpinner />}
       </div>
     </>
   );

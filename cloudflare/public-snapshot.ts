@@ -131,7 +131,11 @@ class Snapshot {
     if((match=/^\/seo\/dialect\/([^/]+)$/.exec(path)))return this.value('seo-dialect:'+encodeURIComponent(decodeURIComponent(match[1])));
     if(path==='/definitions/feed') {
       const script=params.get('script');if(!['ar','franco'].includes(script||''))throw invalid();
-      return {definitionIds:shuffledFeed(await this.value<Row[]>('feed:'+(script==='ar'?1:0)))};
+      const limits=params.getAll('limit'),limit=limits.length?Number(limits[0]):undefined;
+      if(limit!==undefined&&(limits.length!==1||!/^\d+$/.test(limits[0])||!Number.isSafeInteger(limit)||limit<1||limit>50))throw invalid();
+      const rows=await this.value<Row[]>('feed:'+(script==='ar'?1:0));
+      const definitionIds=shuffledFeed(rows,Math.random,limit);
+      return limit===undefined?{definitionIds}:{definitionIds,hasMore:rows.length>limit};
     }
     if(path==='/word/related') {
       const country=(params.get('country')||'').toUpperCase(),script=params.get('script');
@@ -175,9 +179,19 @@ class Snapshot {
 function positive(value:string|number):number {const id=Number(value);if(!Number.isSafeInteger(id)||id<1)throw invalid();return id;}
 const normalize=(value:string)=>value.normalize('NFKD').replace(/\p{M}/gu,'').replace(/ـ/g,'').toLocaleLowerCase('en');
 const score=(row:Row)=>Number(row.likeCount||0)-Number(row.dislikeCount||0);
-export function shuffledFeed(rows:Row[],random=Math.random):number[] {
-  return rows.map(row=>({id:Number(row.definitionId),key:-Math.log(1-random())/(0.75+0.5*(Number(row.likeCount)+3)/(Number(row.likeCount)+Number(row.dislikeCount)+6))}))
-    .sort((a,b)=>a.key-b.key||a.id-b.id).map(row=>row.id);
+export function shuffledFeed(rows:Row[],random=Math.random,limit?:number):number[] {
+  type Candidate={id:number;key:number};
+  const compare=(a:Candidate,b:Candidate)=>a.key-b.key||a.id-b.id;
+  const selected:Candidate[]=[];
+  for(const row of rows) {
+    const item={id:Number(row.definitionId),key:-Math.log(1-random())/(0.75+0.5*(Number(row.likeCount)+3)/(Number(row.likeCount)+Number(row.dislikeCount)+6))};
+    if(limit===undefined)selected.push(item);
+    else if(selected.length<limit||compare(item,selected[selected.length-1])<0) {
+      selected.push(item);selected.sort(compare);if(selected.length>limit)selected.pop();
+    }
+  }
+  if(limit===undefined)selected.sort(compare);
+  return selected.map(row=>row.id);
 }
 async function snapshot(env:SnapshotEnvironment) {
   let byId=stores.get(env.ASSETS);if(!byId){byId=new Map();stores.set(env.ASSETS,byId);}

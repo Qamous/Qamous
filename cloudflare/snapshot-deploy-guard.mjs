@@ -54,7 +54,7 @@ export async function verifyMutableReadiness(root,accountId,{inspect=liveWorkerI
     if(reply.status!==200){const detail=await reply.json().catch(()=>null);throw Object.assign(Error('Normal deployment refused: public API readiness probe failed'),{status:reply.status,code:detail?.code});}
     return reply.json();
   };
-  const countries=await get('/countries'),feed=await get('/definitions/feed?script=franco');
+  const countries=await get('/countries'),feed=await get('/definitions/feed?script=franco&limit=10');
   if(!Array.isArray(countries)||!Array.isArray(feed?.definitionIds)||!feed.definitionIds.length)throw Error('Normal deployment refused: public API readiness payload is invalid');
   const id=Number(feed.definitionIds[0]);
   if(!Number.isSafeInteger(id)||id<1)throw Error('Normal deployment refused: public feed identity is invalid');
