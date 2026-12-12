@@ -1,7 +1,7 @@
 // @vitest-environment node
 import {it,expect,vi,afterAll} from 'vitest';
 import worker from './worker.ts';
-vi.mock('qamous:ssr',()=>({renderApplication:vi.fn()}));
+vi.mock('qamous:ssr',()=>({clientEntry:'js/index.test.js',renderApplication:vi.fn()}));
 vi.stubGlobal('window',{});afterAll(()=>vi.unstubAllGlobals());
 function bindings(){const api=vi.fn();return {env:{API:{fetch:api},ASSETS:{fetch:vi.fn()}},api};}
   it('forwards normal-mode authenticated mutations with cookie, origin, body and response cookies intact',async()=>{

@@ -1,5 +1,5 @@
 /// <reference path="./worker-configuration.d.ts" />
-import {renderApplication, type RenderSeed} from 'qamous:ssr';
+import {clientEntry, renderApplication, type RenderSeed} from 'qamous:ssr';
 import {wordPage,browsePage,dialectPage,sitemapIndex,sitemapStatic,sitemapWords} from './seo-content.mjs';
 import {requestPreferences} from '../src/rendering/preferences';
 import {publicSnapshotResponse,snapshotEnabled,snapshotExpired,type SnapshotEnvironment} from './public-snapshot';
@@ -42,7 +42,7 @@ function privatePage(request:Request):boolean {
   return url.pathname==='/'||personalized(request)||(/^\/advanced-search(?:\/|$)/.test(url.pathname)&&Boolean(url.search))
     ||/^\/(?:login|signup|profile|add-definition|forgot-password|reset-password|search|chatbot|feeling-lucky)(?:\/|$)/.test(url.pathname);
 }
-export function publicCacheKey(request:Request,snapshotId?:string):Request {
+export function publicCacheKey(request:Request,snapshotId?:string,entry = clientEntry):Request {
   const url=new URL(request.url);
   const preferences=requestPreferences(url,request.headers.get('Cookie')||'',request.headers.get('Accept-Language')||'');
   // Only parameters that change rendered public content belong in its key.
@@ -50,7 +50,7 @@ export function publicCacheKey(request:Request,snapshotId?:string):Request {
   const after=/^\/browse\/(en|ar)$/.test(url.pathname)?url.searchParams.get('after'):null;
   url.search='';
   if(after) url.searchParams.set('after',after);
-  url.searchParams.set('__qamous_render','ssr-8');
+  url.searchParams.set('__qamous_render',entry);
   if(snapshotId)url.searchParams.set('__qamous_snapshot',snapshotId);
   url.searchParams.set('__qamous_language',preferences.language);
   url.searchParams.set('__qamous_theme',preferences.theme);
@@ -134,7 +134,7 @@ async function applicationPage(request:Request,env:Env,meta?:{robots?:string},se
       .on('#root',{element(e){e.setAttribute('data-ssr','true');e.setInnerContent(rendered.html,{html:true});}});
     const response=rewrite.transform(asset);
     const headers=new Headers(response.headers);
-    headers.set('Cache-Control',privatePage(request)||status!==200?'private, no-store':'public, max-age=60');
+    headers.set('Cache-Control',privatePage(request)||status!==200?'private, no-store':'public, max-age=0, s-maxage=60, must-revalidate');
     headers.set('Vary','Cookie, Accept-Language');
     headers.set('X-Qamous-Rendering','react-ssr');
     headers.set('X-Robots-Tag',status!==200?'noindex, follow':meta?.robots||rendered.robots);
