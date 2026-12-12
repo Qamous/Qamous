@@ -113,6 +113,11 @@ async function cached(request:Request,ctx:ExecutionContext|undefined,produce:(re
     // Invalidation-aware stale data and global coalescing live in the API cache.
     ctx.waitUntil(caches.default.put(key,result.clone()).catch(()=>undefined));
   }
+  // The zone's Browser Cache TTL can raise max-age on Cache API hits.
+  // Keep the shared copy above, but always revalidate the HTML in the browser.
+  if(result.ok&&result.headers.get('Content-Type')?.startsWith('text/html')) {
+    result.headers.set('Cache-Control','private, no-cache, must-revalidate');
+  }
   if(request.method==='HEAD') {await result.body?.cancel();return new Response(null,{status:result.status,headers:result.headers});}
   return result;
 }
