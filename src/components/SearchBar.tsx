@@ -7,47 +7,37 @@ import './SearchBar.scss';
 
 const SearchBar: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [isOverlayOpen, setIsOverlayOpen] = useState(false);
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   
   const handleSearch = (event: React.FormEvent) => {
     event.preventDefault();
     if (searchQuery.trim()) {
       navigate(`/search/${encodeURIComponent(searchQuery.trim())}`);
-      setSearchQuery('');
-      setIsOverlayOpen(false);
+      dialogRef.current?.close();
     }
   };
 
-  const handleIconClick = () => {
-    setIsOverlayOpen(true);
-    setTimeout(() => {
-      if (searchInputRef.current) searchInputRef.current.focus();
-    }, 300);
-  };
-
-  const handleClose = () => {
-    setIsOverlayOpen(false);
-    setSearchQuery('');
-  };
-
-  const handleClickOutside = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget && isOverlayOpen) {
-      handleClose();
-    }
+  const handleIconClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.currentTarget.focus({preventScroll: true});
+    dialogRef.current?.showModal();
+    searchInputRef.current?.focus();
   };
 
   return (
     <>
-      <div className="search-icon" onClick={handleIconClick}>
+      <button type="button" className="search-icon" aria-label={t('common_terms.search')} aria-haspopup="dialog" onClick={handleIconClick}>
         <FontAwesomeIcon icon={faSearch} size="2x"/>
-      </div>
+      </button>
       
-      <div
-        className={`search-overlay ${isOverlayOpen ? 'open' : ''}`}
-        onClick={handleClickOutside}
+      <dialog
+        ref={dialogRef}
+        className="search-overlay"
+        aria-label={t('common_terms.search')}
+        onClose={() => setSearchQuery('')}
+        onClick={event => { if (event.target === event.currentTarget) dialogRef.current?.close(); }}
       >
         <div className="search-overlay-content">
           <form onSubmit={handleSearch} className="search-form">
@@ -57,20 +47,21 @@ const SearchBar: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('search.placeholder')}
+              aria-label={t('search.placeholder')}
               className="search-input"
             />
-            <button type="submit" className="search-button">
+            <button type="submit" className="search-button" aria-label={t('common_terms.search')}>
               <FontAwesomeIcon icon={faSearch} />
             </button>
-            <div className="search-close" onClick={handleClose}>
+            <button type="button" className="search-close" aria-label={t('search.close')} onClick={() => dialogRef.current?.close()}>
               <FontAwesomeIcon icon={faTimes} />
-            </div>
+            </button>
           </form>
-          <Link className="search-advanced-link" to={`/advanced-search${searchQuery.trim() ? `?q=${encodeURIComponent(searchQuery.trim())}` : ''}`} onClick={handleClose}>
+          <Link className="search-advanced-link" to={`/advanced-search${searchQuery.trim() ? `?q=${encodeURIComponent(searchQuery.trim())}` : ''}`} onClick={() => dialogRef.current?.close()}>
             {t('advanced_search.title')} <span aria-hidden="true">↗</span>
           </Link>
         </div>
-      </div>
+      </dialog>
     </>
   );
 };

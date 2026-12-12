@@ -8,14 +8,13 @@ $header-shadow: rgba(0, 0, 0, 0.1);
 /* The Overlay (background) */
 .nav-overlay {
     height: 100%;
-    width: 0;
+    width: 100%;
     position: fixed;
     z-index: 198;
     right: 0;
     top: 0;
     background-color: variables.$tertiary-color-90;
     overflow-x: hidden;
-    transition: 0.5s ease;
     font-family: variables.$font-stack;
     font-weight: 500;
 
@@ -64,6 +63,8 @@ $header-shadow: rgba(0, 0, 0, 0.1);
             &-language {
                 width: 50px;
                 margin: 0;
+                border: 0;
+                background: none;
                 padding: 8px 0 0 0;
             }
 
@@ -100,7 +101,7 @@ $header-shadow: rgba(0, 0, 0, 0.1);
     left: 0;
     transition: transform 0.3s ease-in-out;
 
-    &.header-hidden {
+    &.header-hidden:not(:focus-within) {
         transform: translateY(-100%);
     }
 
@@ -172,6 +173,8 @@ $header-shadow: rgba(0, 0, 0, 0.1);
         }
 
         &-language {
+            border: 0;
+            background: none;
             padding: 0;
             margin: 0;
             height: 25px;
@@ -247,12 +250,18 @@ $header-shadow: rgba(0, 0, 0, 0.1);
             display: inline-block;
             cursor: pointer;
             margin: 0;
+            min-width: 44px;
+            min-height: 44px;
+            border: 0;
+            padding: 0;
+            background: none;
 
             .bar1, .bar2, .bar3 {
+                display: block;
                 width: 35px;
                 height: 5px;
                 background-color: variables.$secondary-color;
-                margin: 6px 0;
+                margin: 6px auto;
                 transition: 0.4s;
             }
 
@@ -271,6 +280,11 @@ $header-shadow: rgba(0, 0, 0, 0.1);
             }
         }
     }
+}
+
+.header-right-side-burger:focus-visible, .nav-overlay :focus-visible {
+    outline: 2px solid variables.$secondary-color;
+    outline-offset: 2px;
 }
 
 /* Hide the burger menu on screens wider than 1200px */

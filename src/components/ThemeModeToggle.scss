@@ -1,6 +1,9 @@
 @use '../assets/Variables.module' as variables;
 
 .theme-toggle {
+  border: 0;
+  background: none;
+  box-sizing: content-box;
   cursor: pointer;
   padding: 5px;
   border-radius: 50%;
