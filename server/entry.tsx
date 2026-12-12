@@ -17,6 +17,8 @@ import {keywordSearchKey,keywordSearchPath,type KeywordSearchPage} from '../src/
 
 declare const __CLIENT_MANIFEST__: Record<string,{file:string;css?:string[];imports?:string[]}>;
 declare const __CLIENT_STYLES__: Record<string,string>;
+const manifest = typeof __CLIENT_MANIFEST__ === 'undefined' ? {} : __CLIENT_MANIFEST__;
+export const clientEntry = manifest['index.html']?.file ?? 'local';
 const files:Record<string,string>={home:'Home',lucky:'WordOfTheDay',login:'LogIn',signup:'SignUp',contribute:'ContributionForm',search:'SearchResults',word:'WordPage',profile:'UserProfile',explore:'AdvancedSearch',blog:'Blog',about:'About',chatbot:'Chatbot',forgot:'ForgotPassword',reset:'ResetPassword',missing:'NotFound',contributor:'Contributor',construction:'PageUnderConstruction',browse:'Browse'};
 
 const compiledAssets = new Map<string,string>();
@@ -24,7 +26,6 @@ function routeAssets(path:string) {
   const route = routeModule(path);
   const existing = compiledAssets.get(route);
   if(existing !== undefined) return existing;
-  const manifest=typeof __CLIENT_MANIFEST__==='undefined'?{}:__CLIENT_MANIFEST__;
   const styles=new Set<string>(), scripts=new Set<string>(), seen=new Set<string>();
   function visit(key:string) {
     if(seen.has(key)) return; seen.add(key);

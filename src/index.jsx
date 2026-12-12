@@ -5,9 +5,11 @@ import Application, {makeQueryClient} from './rendering/Application';
 import {createLanguage} from './rendering/i18n';
 import {requestPreferences} from './rendering/preferences';
 import {preloadRoute} from './App';
+import {installReleaseRecovery} from './utils/releaseRecovery';
 import './index.scss';
 import './assets/Styles.scss';
 
+installReleaseRecovery();
 const container = document.getElementById('root');
 const serialized = document.getElementById('qamous-state');
 const bootstrap = serialized ? JSON.parse(serialized.textContent) : requestPreferences(new URL(location.href), document.cookie, navigator.language);

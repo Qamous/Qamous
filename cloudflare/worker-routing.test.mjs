@@ -1,7 +1,7 @@
 import {describe,it,expect,vi,beforeEach} from 'vitest';
 import worker,{requiresAnalyticsConsent,personalized,publicCacheKey} from './worker.ts';
 import {renderApplication} from 'qamous:ssr';
-vi.mock('qamous:ssr',()=>({renderApplication:vi.fn(async(request,fetchData,seed={})=>{
+vi.mock('qamous:ssr',()=>({clientEntry:'js/index.test.js',renderApplication:vi.fn(async(request,fetchData,seed={})=>{
   if(seed.word&&seed.personalized) await fetchData('/definitions/word/2');
   return {html:'<div class="app">Shared React page</div>',head:'<title data-rh="true">Shared page</title>',robots:'index, follow',assets:'<link rel="stylesheet" href="/assets/page.css">',state:'{"language":"en"}',language:'en',theme:'--primary-color:#fff',grain:false};
 })}));
@@ -145,7 +145,7 @@ describe('crawler-safe public page caching',()=>{
   it('shares anonymous requests, analytics cookies, tracking tags and Google requests',async()=>{
     const {env,api}=bindings(),{cache,ctx,flush}=edgeCache();
     const first=await worker.fetch(new Request('https://qamous.org/word/2?utm_source=first',{headers:{Cookie:'_ga=one; unknown=abc'}}),env,ctx);
-    expect(first.headers.get('Cache-Control')).toBe('public, max-age=60');await flush();
+    expect(first.headers.get('Cache-Control')).toBe('public, max-age=0, s-maxage=60, must-revalidate');await flush();
     const google=await worker.fetch(new Request('https://qamous.org/word/2?anything=rotating',{headers:{Cookie:'_ga=two','User-Agent':'Googlebot','Accept-Language':'ar'}}),env,ctx);
     expect(google.status).toBe(200);expect(google.headers.get('X-Qamous-Cache')).toBe('hit');
     expect(api).toHaveBeenCalledTimes(1);expect(cache.put).toHaveBeenCalledTimes(1);
@@ -162,6 +162,8 @@ describe('crawler-safe public page caching',()=>{
     expect(session.headers.get('Cache-Control')).toBe('private, no-store');
     expect(cache.put).toHaveBeenCalledTimes(1);expect(api).toHaveBeenCalledTimes(3);
     const key=(url,cookie='',language='en')=>publicCacheKey(new Request('https://qamous.org'+url,{headers:{Cookie:cookie,'Accept-Language':language}})).url;
+    const word = new Request('https://qamous.org/word/2');
+    expect(publicCacheKey(word,undefined,'js/index.old.js').url).not.toBe(publicCacheKey(word,undefined,'js/index.new.js').url);
     expect(key('/','language=ar')).not.toBe(key('/','language=en'));
     expect(key('/word/2','themeMode=light')).not.toBe(key('/word/2','themeMode=dark'));
     expect(key('/word/2','language=ar')).toBe(key('/word/2','language=en'));
