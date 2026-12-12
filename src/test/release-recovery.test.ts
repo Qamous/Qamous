@@ -42,7 +42,8 @@ it('reloads a reading page once only when its original entry has been retired', 
 it('preserves editing and contribution pages when files change', async () => {
   head.mockResolvedValue({status:410});
   document.body.insertAdjacentHTML('beforeend','<input id="draft" />');
-  document.querySelector<HTMLInputElement>('#draft')!.value = 'unfinished';
+  const draft = document.querySelector<HTMLInputElement>('#draft')!;
+  draft.value = draft.defaultValue = 'unfinished';
   await failPreload();
   document.querySelector('#draft')!.remove();
   history.replaceState({},'', '/add-definition');
