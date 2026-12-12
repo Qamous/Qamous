@@ -25,7 +25,7 @@
     "react-joyride": "^2.9.2",
     "react-markdown": "^9.0.1",
     "react-query": "^3.39.3",
-    "react-router-dom": "7.18.4",
+    "react-router-dom": "7.18.7",
     "typescript": "5.9.3",
     "vite": "6.4.5",
     "vite-plugin-env-compatible": "^2.0.1",
