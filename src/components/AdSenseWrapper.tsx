@@ -24,35 +24,52 @@ const AdSenseWrapper: React.FC<AdSenseWrapperProps> = ({
   const adId = `ad-${slot}-${adKey}`;
 
   useEffect(() => {
-    if (!adRef.current) return;
+    const container = adRef.current;
+    if (!container) return;
 
-    // Create the ad element
-    const adElement = document.createElement('ins');
-    adElement.className = 'adsbygoogle';
-    adElement.style.display = 'block';
-    adElement.dataset.adClient = client;
-    adElement.dataset.adSlot = slot;
-    if (format) adElement.dataset.adFormat = format;
-    if (responsive) adElement.dataset.adResponsive = responsive;
+    let active = true;
+    let observer: ResizeObserver | undefined;
+    let frame: number | undefined;
+    const requestAd = (width: number) => {
+      if (!active || width <= 0) return;
+      active = false;
+      observer?.disconnect();
+      window.removeEventListener('resize', checkWidth);
 
-    // Clear existing content and append new ad
-    adRef.current.innerHTML = '';
-    adRef.current.appendChild(adElement);
-
-    // Initialize the ad
-    try {
-      ((window as any).adsbygoogle = (window as any).adsbygoogle || []).push({});
-    } catch (error) {
-      console.error('AdSense error:', error);
-    }
-
-    // Cleanup function
-    return () => {
-      if (adRef.current) {
-        adRef.current.innerHTML = '';
+      const ad = document.createElement('ins');
+      ad.className = 'adsbygoogle';
+      ad.style.display = 'block';
+      ad.dataset.adClient = client;
+      ad.dataset.adSlot = slot;
+      if (format) ad.dataset.adFormat = format;
+      if (responsive) ad.dataset.fullWidthResponsive = responsive;
+      container.appendChild(ad);
+      const adWindow = window as Window & { adsbygoogle?: Pick<object[], 'push'> };
+      try {
+        const queue = adWindow.adsbygoogle ??= new Array<object>();
+        queue.push({});
+      } catch (error) {
+        console.error('AdSense error:', error);
       }
     };
-  }, [client, slot, format, responsive]);
+    const checkWidth = () => requestAd(container.getBoundingClientRect().width);
+    // Responsive page layouts hide some slots completely until a breakpoint changes.
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(([entry]) => requestAd(entry.contentRect.width));
+      observer.observe(container);
+    } else {
+      frame = window.requestAnimationFrame(checkWidth);
+      window.addEventListener('resize', checkWidth);
+    }
+
+    return () => {
+      active = false;
+      observer?.disconnect();
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
+      window.removeEventListener('resize', checkWidth);
+      container.replaceChildren();
+    };
+  }, [client, slot, format, responsive, adKey]);
 
   // Fallback UI in case of ad error
   const adErrorFallback = (
