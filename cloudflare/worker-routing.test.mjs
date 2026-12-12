@@ -145,9 +145,11 @@ describe('crawler-safe public page caching',()=>{
   it('shares anonymous requests, analytics cookies, tracking tags and Google requests',async()=>{
     const {env,api}=bindings(),{cache,ctx,flush}=edgeCache();
     const first=await worker.fetch(new Request('https://qamous.org/word/2?utm_source=first',{headers:{Cookie:'_ga=one; unknown=abc'}}),env,ctx);
-    expect(first.headers.get('Cache-Control')).toBe('public, max-age=0, s-maxage=60, must-revalidate');await flush();
+    expect(first.headers.get('Cache-Control')).toBe('private, no-cache, must-revalidate');await flush();
+    expect(cache.put.mock.calls[0][1].headers.get('Cache-Control')).toContain('s-maxage=60');
     const google=await worker.fetch(new Request('https://qamous.org/word/2?anything=rotating',{headers:{Cookie:'_ga=two','User-Agent':'Googlebot','Accept-Language':'ar'}}),env,ctx);
     expect(google.status).toBe(200);expect(google.headers.get('X-Qamous-Cache')).toBe('hit');
+    expect(google.headers.get('Cache-Control')).toBe('private, no-cache, must-revalidate');
     expect(api).toHaveBeenCalledTimes(1);expect(cache.put).toHaveBeenCalledTimes(1);
     expect(api.mock.calls[0][0].headers.has('Cookie')).toBe(false);
     expect(cache.put.mock.calls[0][0].headers.has('Cookie')).toBe(false);
