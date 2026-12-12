@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMoon, faSun, faMagic } from '@fortawesome/free-solid-svg-icons';
+import { useTranslation } from 'react-i18next';
 import './ThemeModeToggle.scss';
 
 interface ThemeModeToggleProps {
@@ -10,6 +11,7 @@ interface ThemeModeToggleProps {
 }
 
 const ThemeModeToggle: React.FC<ThemeModeToggleProps> = ({ mode, onChange, className = '' }) => {
+  const {t} = useTranslation();
   const [isAnimating, setIsAnimating] = useState(false);
   const [currentIcon, setCurrentIcon] = useState(mode);
 
@@ -47,7 +49,7 @@ const ThemeModeToggle: React.FC<ThemeModeToggleProps> = ({ mode, onChange, class
   };
 
   return (
-    <div
+    <button type="button" aria-label={t('toolbar_items.change_theme')}
       className={`theme-toggle ${className} ${isAnimating ? 'animating' : ''}`}
       onClick={handleClick}
     >
@@ -55,7 +57,7 @@ const ThemeModeToggle: React.FC<ThemeModeToggleProps> = ({ mode, onChange, class
         icon={getIcon()}
         color={getIconColor()}
       />
-    </div>
+    </button>
   );
 };
 

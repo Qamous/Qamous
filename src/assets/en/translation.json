@@ -3,6 +3,8 @@
   "search_loading_more": "Loading…",
   "search_more_error": "Could not load more results. Please try again.",
   "toolbar_items": {
+    "menu": "Menu",
+    "change_theme": "Change theme",
     "home": "Home",
     "advanced_search": "Advanced Search",
     "word_of_the_day": "Feeling Lucky",
@@ -266,6 +268,7 @@
     "franco_arabic": "Franco-Arabic"
   },
   "search": {
+    "close": "Close search",
     "placeholder": "Search for a word or phrase..."
   },
   "explore": {

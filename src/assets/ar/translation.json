@@ -3,6 +3,8 @@
   "search_loading_more": "جارٍ التحميل…",
   "search_more_error": "تعذّر تحميل المزيد من النتائج. حاول مرة أخرى.",
   "toolbar_items": {
+    "menu": "القائمة",
+    "change_theme": "تغيير المظهر",
     "home": "الرئيسية",
     "advanced_search": "البحث المتقدم",
     "word_of_the_day": "اختيار عشوائي",
@@ -265,6 +267,7 @@
     "franco_arabic": "الفرانكو-عربي"
   },
   "search": {
+    "close": "إغلاق البحث",
     "placeholder": "ابحث عن كلمة أو عبارة..."
   },
   "explore": {

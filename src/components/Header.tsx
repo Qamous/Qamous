@@ -43,7 +43,7 @@ const Header: React.FC = () => {
             return lang;
         });
         setLanguageButtonStyle((prevStyle) => ({ ...prevStyle, opacity: 1 }));
-        if (change) handleBurgerClick();
+        if (change) closeMenu();
     };
     
     const handleHover = () => {
@@ -103,34 +103,37 @@ const Header: React.FC = () => {
         }
         
         setTheme(nextMode);
-        if (change) setTimeout(handleBurgerClick, 150);
+        if (change) closeMenu();
     };
     
-    const overlayNav = useRef<HTMLDivElement>(null);
-    const burgerMenuRef = useRef<HTMLDivElement>(null);
-    
-    const openNav = () => {
-        if (overlayNav.current) {
-            overlayNav.current.style.width = "100%";
-            overlayNav.current.style.opacity = "100%";
-        }
+    const overlayNav = useRef<HTMLElement>(null);
+    const burgerMenuRef = useRef<HTMLButtonElement>(null);
+    const closeMenu = () => {
+        setChange(false);
+        burgerMenuRef.current?.focus({preventScroll: true});
     };
-    
-    const closeNav = () => {
-        if (overlayNav.current) {
-            overlayNav.current.style.width = "0%";
-            overlayNav.current.style.opacity = "0.3";
-        }
-    };
-    
-    const handleBurgerClick = () => {
-        setChange(!change);
-        if (!change) {
-            openNav();
-        } else {
-            closeNav();
-        }
-    };
+
+    useEffect(() => {
+        if (!change) return;
+        overlayNav.current?.querySelector('a')?.focus({preventScroll: true});
+        const dismiss = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') return;
+            closeMenu();
+        };
+        const closeOnOutsideFocus = (event: FocusEvent) => {
+            const target = event.target;
+            if (target instanceof Element && !overlayNav.current?.contains(target) && target !== burgerMenuRef.current && !target.closest('.react-joyride__tooltip')) setChange(false);
+        };
+        const closeOnDesktop = () => { if (window.innerWidth > 1300) setChange(false); };
+        document.addEventListener('keydown', dismiss);
+        document.addEventListener('focusin', closeOnOutsideFocus);
+        window.addEventListener('resize', closeOnDesktop);
+        return () => {
+            document.removeEventListener('keydown', dismiss);
+            document.removeEventListener('focusin', closeOnOutsideFocus);
+            window.removeEventListener('resize', closeOnDesktop);
+        };
+    }, [change]);
     
     const [runTour, setRunTour] = useState(false);
     
@@ -167,7 +170,7 @@ const Header: React.FC = () => {
         
         // Open the nav-overlay and add .change class when the burger menu step is clicked
         if (isPhone && index === 0 && action === 'next') {
-            handleBurgerClick();
+            setChange(true);
         }
     };
     
@@ -336,56 +339,7 @@ const Header: React.FC = () => {
               />
             </Suspense>
           )}
-          <div ref={overlayNav} className="nav-overlay">
-              <div className="nav-overlay-content">
-                  <NavLink to="/" onClick={handleBurgerClick}>
-                      {t('toolbar_items.home')}
-                  </NavLink>
-                  <NavLink to="/advanced-search" onClick={handleBurgerClick}>
-                      {t('toolbar_items.advanced_search')}
-                  </NavLink>
-                  <NavLink to="/feeling-lucky" onClick={handleBurgerClick}>
-                      {t('toolbar_items.word_of_the_day')}
-                  </NavLink>
-                  <NavLink to="/chatbot" onClick={handleBurgerClick}>
-                      {t('toolbar_items.chatbot')}
-                  </NavLink>
-                  <div className="nav-overlay-content-bottom">
-                      <ThemeModeToggle
-                        className="nav-overlay-content-bottom-mode"
-                        mode={themeMode}
-                        onChange={toggleThemeMode}
-                      />
-                      
-                      <div
-                        className="nav-overlay-content-bottom-language"
-                        onClick={handleCountrySwitch}
-                        style={languageButtonStyle}
-                      >
-                          <Suspense fallback={<div>Loading...</div>}>
-                            {currentLang === 'en' ? (
-                              <>
-                                  <US title="United States" />
-                              </>
-                            ) : (
-                              <>
-                                  <EG title="Egypt" />
-                              </>
-                            )}
-                          </Suspense>
-                      </div>
-                      
-                      <div className="nav-overlay-content-bottom-user">
-                          <NavLink to="/login" onClick={handleBurgerClick} aria-label={t('login.login')}>
-                              <i className="fa-solid fa-user"></i>
-                              <FontAwesomeIcon icon={faUser} size="sm"/>
-                              {/*<img src={userImage} alt={t('common_terms.user')} />*/}
-                          </NavLink>
-                      </div>
-                  </div>
-              </div>
-          </div>
-          <div className={`header ${!isHeaderVisible ? 'header-hidden' : ''}`}>
+          <div className={`header ${!isHeaderVisible && !change ? 'header-hidden' : ''}`}>
               <div className="header-left-side">
                 <NavLink to="/">
                     <img
@@ -412,8 +366,9 @@ const Header: React.FC = () => {
                       </NavLink>
                   </div>
                   <div className="header-right-side-divider"></div>
-                  <div
+                  <button type="button"
                     className="header-right-side-language"
+                    aria-label={currentLang === 'en' ? 'العربية' : 'English'}
                     onClick={handleCountrySwitch}
                     onMouseEnter={handleHover}
                     onMouseLeave={handleNoHover}
@@ -432,7 +387,7 @@ const Header: React.FC = () => {
                           </>
                         )}
                       </Suspense>
-                  </div>
+                  </button>
                   
                   <ThemeModeToggle
                     className="header-right-side-mode"
@@ -449,18 +404,70 @@ const Header: React.FC = () => {
                   </div>
                   
                   {/* Burger menu */}
-                  <nav
+                  <button type="button"
                     ref={burgerMenuRef}
                     className={`header-right-side-burger ${change ? 'change' : ''}`}
-                    role="navigation"
-                    onClick={handleBurgerClick}
+                    aria-label={t('toolbar_items.menu')}
+                    aria-controls="mobile-navigation"
+                    aria-expanded={change}
+                    onClick={() => change ? closeMenu() : setChange(true)}
                   >
-                      <div className="bar1"></div>
-                      <div className="bar2"></div>
-                      <div className="bar3"></div>
-                  </nav>
+                      <span className="bar1"></span>
+                      <span className="bar2"></span>
+                      <span className="bar3"></span>
+                  </button>
               </div>
           </div>
+          <nav id="mobile-navigation" ref={overlayNav} className="nav-overlay" hidden={!change} aria-label={t('toolbar_items.menu')}>
+              <div className="nav-overlay-content">
+                  <NavLink to="/" onClick={closeMenu}>
+                      {t('toolbar_items.home')}
+                  </NavLink>
+                  <NavLink to="/advanced-search" onClick={closeMenu}>
+                      {t('toolbar_items.advanced_search')}
+                  </NavLink>
+                  <NavLink to="/feeling-lucky" onClick={closeMenu}>
+                      {t('toolbar_items.word_of_the_day')}
+                  </NavLink>
+                  <NavLink to="/chatbot" onClick={closeMenu}>
+                      {t('toolbar_items.chatbot')}
+                  </NavLink>
+                  <div className="nav-overlay-content-bottom">
+                      <ThemeModeToggle
+                        className="nav-overlay-content-bottom-mode"
+                        mode={themeMode}
+                        onChange={toggleThemeMode}
+                      />
+
+                      <button type="button"
+                        className="nav-overlay-content-bottom-language"
+                        onClick={handleCountrySwitch}
+                        aria-label={currentLang === 'en' ? 'العربية' : 'English'}
+                        style={languageButtonStyle}
+                      >
+                          <Suspense fallback={<div>Loading...</div>}>
+                            {currentLang === 'en' ? (
+                              <>
+                                  <US title="United States" />
+                              </>
+                            ) : (
+                              <>
+                                  <EG title="Egypt" />
+                              </>
+                            )}
+                          </Suspense>
+                      </button>
+
+                      <div className="nav-overlay-content-bottom-user">
+                          <NavLink to="/login" onClick={closeMenu} aria-label={t('login.login')}>
+                              <i className="fa-solid fa-user"></i>
+                              <FontAwesomeIcon icon={faUser} size="sm"/>
+                              {/*<img src={userImage} alt={t('common_terms.user')} />*/}
+                          </NavLink>
+                      </div>
+                  </div>
+              </div>
+          </nav>
       </>
     );
 };
